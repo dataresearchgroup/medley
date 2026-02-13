@@ -26,7 +26,13 @@ public class ZendeskSettings
     public string ApiToken { get; set; } = string.Empty;
 
     /// <summary>
-    /// Zendesk section ID where articles will be created
+    /// Zendesk category ID used as root category for section creation
+    /// </summary>
+    [Required]
+    public long CategoryId { get; set; }
+
+    /// <summary>
+    /// Zendesk section ID where articles will be created (fallback for orphaned articles)
     /// </summary>
     [Required]
     public long SectionId { get; set; }

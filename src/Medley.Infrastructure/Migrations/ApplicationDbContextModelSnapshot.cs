@@ -310,6 +310,10 @@ namespace Medley.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_synced_to_zendesk_at");
 
+                    b.Property<long?>("LastSyncedZendeskSectionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("last_synced_zendesk_section_id");
+
                     b.Property<string>("Metadata")
                         .HasColumnType("text")
                         .HasColumnName("metadata");
@@ -341,6 +345,10 @@ namespace Medley.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("zendesk_article_id");
+
+                    b.Property<long?>("ZendeskSectionId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("zendesk_section_id");
 
                     b.HasKey("Id")
                         .HasName("pk_articles");

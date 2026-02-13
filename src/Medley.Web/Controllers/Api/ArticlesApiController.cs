@@ -526,7 +526,7 @@ public class ArticlesApiController : ControllerBase
         article.ParentArticleId = request.NewParentArticleId.Value;
         
 
-        // Register post-commit action to send SignalR notification
+        // Register post-commit action to send SignalR notification and trigger Zendesk sync
         HttpContext.RegisterPostCommitAction(async () =>
         {
             await _hubContext.Clients.All.ArticleMoved(new ArticleMovedPayload
@@ -536,6 +536,18 @@ public class ArticlesApiController : ControllerBase
                 NewParentId = request.NewParentArticleId.Value,
                 Timestamp = DateTimeOffset.UtcNow
             });
+
+            // Trigger Zendesk sync if article has been synced and sync is enabled
+            var organization = await _organizationRepository.Query().FirstOrDefaultAsync();
+            if (organization?.EnableArticleZendeskSync == true && 
+                article.Status == Domain.Enums.ArticleStatus.Approved &&
+                (!string.IsNullOrWhiteSpace(article.ZendeskArticleId) || article.ZendeskSectionId.HasValue))
+            {
+                _backgroundJobClient.Enqueue<ZendeskArticleSyncJob>(
+                    job => job.SyncArticleAsync(article.Id, default!, default));
+                
+                _logger.LogInformation("Enqueued Zendesk sync job for moved article {ArticleId}", article.Id);
+            }
         });
 
         return Ok(new ArticleMoveResponse

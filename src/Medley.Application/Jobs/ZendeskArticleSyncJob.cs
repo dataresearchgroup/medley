@@ -50,7 +50,7 @@ public class ZendeskArticleSyncJob : BaseHangfireJob<ZendeskArticleSyncJob>
         {
             LogInfo(context, $"Starting sync for article {articleId}");
 
-            // Load article
+            // Load article to check status and approval
             var article = await _articleRepository.Query()
                 .FirstOrDefaultAsync(a => a.Id == articleId, cancellationToken);
 
@@ -93,36 +93,10 @@ public class ZendeskArticleSyncJob : BaseHangfireJob<ZendeskArticleSyncJob>
 
             try
             {
-                if (string.IsNullOrWhiteSpace(article.ZendeskArticleId))
-                {
-                    // Create new article in Zendesk
-                    LogInfo(context, $"Creating new article in Zendesk: {article.Title}");
-                    var zendeskArticleId = await _zendeskService.CreateArticleAsync(
-                        article.Title,
-                        article.Content,
-                        cancellationToken);
-
-                    article.ZendeskArticleId = zendeskArticleId;
-                    article.LastSyncedToZendeskAt = DateTimeOffset.UtcNow;
-
-                    LogSuccess(context, $"Created Zendesk article {zendeskArticleId} for article {articleId}");
-                }
-                else
-                {
-                    // Update existing article in Zendesk
-                    LogInfo(context, $"Updating existing Zendesk article {article.ZendeskArticleId}: {article.Title}");
-                    await _zendeskService.UpdateArticleAsync(
-                        article.ZendeskArticleId,
-                        article.Title,
-                        article.Content,
-                        cancellationToken);
-
-                    article.LastSyncedToZendeskAt = DateTimeOffset.UtcNow;
-
-                    LogSuccess(context, $"Updated Zendesk article {article.ZendeskArticleId} for article {articleId}");
-                }
-
-                // Save changes will be handled by ExecuteWithTransactionAsync
+                // Delegate to ZendeskService for recursive sync
+                await _zendeskService.SyncArticleAsync(articleId, cancellationToken);
+                
+                LogSuccess(context, $"Successfully synced article {articleId} to Zendesk");
             }
             catch (HttpRequestException ex)
             {

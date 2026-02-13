@@ -37,6 +37,18 @@ public class Article : BusinessEntity
     /// Timestamp when article was last successfully synced to Zendesk
     /// </summary>
     public DateTimeOffset? LastSyncedToZendeskAt { get; set; }
+
+    /// <summary>
+    /// Zendesk section ID when this article is synced as a Section (has children)
+    /// Null for leaf articles that sync as Articles
+    /// </summary>
+    public long? ZendeskSectionId { get; set; }
+
+    /// <summary>
+    /// Tracks the last known parent section ID for this article/section in Zendesk
+    /// Used to detect hierarchy moves requiring updates
+    /// </summary>
+    public long? LastSyncedZendeskSectionId { get; set; }
     
     /// <summary>
     /// User who created this article
